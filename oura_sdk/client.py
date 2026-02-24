@@ -189,19 +189,22 @@ class OuraClient:
     ) -> pd.DataFrame:
         """
         Fetch daily HRV summary as a DataFrame.
+        HRV data is derived from sleep records (no standalone endpoint).
 
         Columns:
-            date, avg_hrv, min_hrv, max_hrv, rmssd_5min_avg
+            date, avg_hrv, min_hrv, max_hrv
         """
         start, end = self._date_range(start_date, end_date, days)
-        records = self._get("daily_hrv", {"start_date": start, "end_date": end})
+        records = self._get("sleep", {"start_date": start, "end_date": end})
 
         rows = []
         for r in records:
+            if r.get("type") != "long_sleep":
+                continue
             hrv_items = [x for x in (r.get("hrv", {}).get("items") or []) if x is not None]
             rows.append({
                 "date": pd.to_datetime(r["day"]),
-                "avg_hrv": r.get("average"),
+                "avg_hrv": r.get("average_hrv"),
                 "min_hrv": min(hrv_items) if hrv_items else None,
                 "max_hrv": max(hrv_items) if hrv_items else None,
             })
